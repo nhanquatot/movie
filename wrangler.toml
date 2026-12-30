@@ -8,6 +8,19 @@ database_name = "movie-db"
 database_id = "3f06c41c-6248-490c-b279-55686c10b9a0"
 migrations_dir = "migrations"
 
+[observability.logs]
+enabled = true
+head_sampling_rate = 1
+invocation_logs = true
+persist = true
+
+[observability.traces]
+enabled = true
+head_sampling_rate = 1
+persist = true
+
+[observability.issue_detection]
+enabled = true
 # Cho phép import .html / .css dưới dạng string trong Worker
 rules = [
   { type = "Text", globs = ["**/*.html", "**/*.css"], fallthrough = true }
