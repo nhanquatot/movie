@@ -5,7 +5,8 @@ compatibility_date = "2024-11-01"
 [[d1_databases]]
 binding = "DB"
 database_name = "movie-db"
-database_id = "REPLACE_WITH_YOUR_DATABASE_ID"
+database_id = "3f06c41c-6248-490c-b279-55686c10b9a0"
+migrations_dir = "migrations"
 
 # Cho phép import .html / .css dưới dạng string trong Worker
 rules = [
