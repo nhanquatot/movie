@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Admin - cuồng phim</title>
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="admin-container">
+    <h1>🎛️ Trang quản trị</h1>
+
+    <!-- ===== FORM THÊM/SỬA PHIM ===== -->
+    <section class="admin-section">
+        <h2 id="form-title">Thêm phim mới</h2>
+        <form id="movie-form">
+            <input type="hidden" id="movie-id-old" />
+            <div class="form-row">
+                <label>link phim *</label>
+                <input type="text" id="movie-id" required />
+            </div>
+            <div class="form-row">
+                <label>Tiêu đề *</label>
+                <input type="text" id="movie-title" required />
+            </div>
+            <div class="form-row">
+                <label>Ảnh bìa (URL)</label>
+                <input type="text" id="movie-cover" />
+            </div>
+            <div class="form-row">
+                <label>Badge</label>
+                <input type="text" id="movie-badge" placeholder="VD: HD, Full" />
+            </div>
+            <div class="form-row">
+                <label>Mô tả</label>
+                <textarea id="movie-description" rows="3"></textarea>
+            </div>
+            <div class="form-row">
+                <label>Năm</label>
+                <input type="number" id="movie-year" />
+            </div>
+            <div class="form-row">
+                <label>Thể loại</label>
+                <input type="text" id="movie-genre" />
+            </div>
+            <div class="form-row">
+                <label>Quốc gia</label>
+                <input type="text" id="movie-country" />
+            </div>
+            <div class="form-row">
+                <label>Đạo diễn</label>
+                <input type="text" id="movie-director" />
+            </div>
+            <div class="form-row">
+                <label>Diễn viên</label>
+                <input type="text" id="movie-actors" />
+            </div>
+            <button type="submit" class="btn-primary">Lưu phim</button>
+            <button type="button" id="cancel-edit" class="btn-secondary" style="display:none">Hủy sửa</button>
+        </form>
+    </section>
+
+    <!-- ===== DANH SÁCH PHIM ===== -->
+    <section class="admin-section">
+        <h2>Danh sách phim</h2>
+        <div id="admin-movie-list"></div>
+    </section>
+
+    <!-- ===== QUẢN LÝ TẬP PHIM ===== -->
+    <section class="admin-section" id="episode-section" style="display:none">
+        <h2 id="episode-section-title">Quản lý tập phim</h2>
+
+        <form id="episode-form">
+            <input type="hidden" id="episode-id-old" />
+            <div class="form-row">
+                <label>Tên tập *</label>
+                <input type="text" id="episode-name" required />
+            </div>
+            <div class="form-row">
+                <label>URL video *</label>
+                <input type="text" id="episode-url" required />
+            </div>
+            <div class="form-row">
+                <label>Thứ tự</label>
+                <input type="number" id="episode-order" value="0" />
+            </div>
+            <button type="submit" class="btn-primary">Lưu tập</button>
+            <button type="button" id="episode-cancel" class="btn-secondary" style="display:none">Hủy sửa</button>
+            <button type="button" id="episode-close" class="btn-secondary">Đóng</button>
+        </form>
+
+        <div id="admin-episode-list" style="margin-top:12px"></div>
+    </section>
+</div>
+
+<script>
+(function () {
+    // ===== THAM CHIẾU DOM =====
+    const movieForm = document.getElementById("movie-form");
+    const movieFormTitle = document.getElementById("form-title");
+    const movieOldId = document.getElementById("movie-id-old");
+    const movieCancelBtn = document.getElementById("cancel-edit");
+    const movieListEl = document.getElementById("admin-movie-list");
+
+    const episodeSection = document.getElementById("episode-section");
+    const episodeSectionTitle = document.getElementById("episode-section-title");
+    const episodeForm = document.getElementById("episode-form");
+    const episodeOldId = document.getElementById("episode-id-old");
+    const episodeCancelBtn = document.getElementById("episode-cancel");
+    const episodeCloseBtn = document.getElementById("episode-close");
+    const episodeListEl = document.getElementById("admin-episode-list");
+
+    const movieFields = ["id", "title", "cover", "badge", "description", "year", "genre", "country", "director", "actors"];
+
+    let currentMovieId = null; // phim đang quản lý tập
+
+    // ===== TIỆN ÍCH =====
+    function getMovieFormData() {
+        const data = {};
+        movieFields.forEach(f => {
+            data[f] = document.getElementById("movie-" + f).value.trim();
+        });
+        data.year = data.year === "" ? null : parseInt(data.year, 10);
+        return data;
+    }
+
+    function resetMovieForm() {
+        movieForm.reset();
+        movieOldId.value = "";
+        movieFormTitle.textContent = "Thêm phim mới";
+        movieCancelBtn.style.display = "none";
+        document.getElementById("movie-id").disabled = false;
+    }
+
+    function fillMovieForm(movie) {
+        movieFields.forEach(f => {
+            document.getElementById("movie-" + f).value = movie[f] ?? "";
+        });
+        movieOldId.value = movie.id;
+        movieFormTitle.textContent = "Sửa phim: " + movie.id;
+        movieCancelBtn.style.display = "inline-block";
+        document.getElementById("movie-id").disabled = true;
+    }
+
+    // ===== PHIM: SUBMIT =====
+    movieForm.addEventListener("submit", async function (e) {
+        e.preventDefault();
+        const data = getMovieFormData();
+        const oldId = movieOldId.value;
+
+        try {
+            let res;
+            if (oldId) {
+                res = await fetch("/api/movies/" + encodeURIComponent(oldId), {
+                    method: "PUT",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(data)
+                });
+            } else {
+                res = await fetch("/api/movies", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(data)
+                });
+            }
+            const result = await res.json();
+            if (!res.ok) throw new Error(result.error || "Lỗi không xác định");
+            alert(oldId ? "Đã cập nhật phim" : "Đã thêm phim");
+            resetMovieForm();
+            loadMovies();
+        } catch (err) {
+            alert("Lỗi: " + err.message);
+        }
+    });
+
+    movieCancelBtn.addEventListener("click", resetMovieForm);
+
+    // ===== PHIM: DANH SÁCH =====
+    async function loadMovies() {
+        movieListEl.textContent = "Đang tải...";
+        try {
+            const res = await fetch("/api/movies");
+            const data = await res.json();
+            const movies = data.movies || [];
+            movieListEl.innerHTML = "";
+
+            if (!movies.length) {
+                movieListEl.textContent = "Chưa có phim nào.";
+                return;
+            }
+
+            movies.forEach(movie => {
+                const row = document.createElement("div");
+                row.className = "admin-movie-row";
+
+                const title = document.createElement("span");
+                title.textContent = `${movie.id} — ${movie.title}`;
+
+                const actions = document.createElement("div");
+                actions.className = "admin-actions";
+
+                const epBtn = document.createElement("button");
+                epBtn.textContent = "📺 Tập";
+                epBtn.className = "btn-secondary";
+                epBtn.onclick = () => openEpisodeManager(movie);
+
+                const editBtn = document.createElement("button");
+                editBtn.textContent = "✏️ Sửa";
+                editBtn.className = "btn-secondary";
+                editBtn.onclick = () => fillMovieForm(movie);
+
+                const delBtn = document.createElement("button");
+                delBtn.textContent = "🗑️ Xóa";
+                delBtn.className = "btn-danger";
+                delBtn.onclick = async () => {
+                    if (!confirm(`Xóa phim "${movie.title}" và toàn bộ tập phim?`)) return;
+                    try {
+                        const res = await fetch("/api/movies/" + encodeURIComponent(movie.id), { method: "DELETE" });
+                        const result = await res.json();
+                        if (!res.ok) throw new Error(result.error);
+                        alert("Đã xóa");
+                        if (currentMovieId === movie.id) closeEpisodeManager();
+                        loadMovies();
+                    } catch (err) {
+                        alert("Lỗi: " + err.message);
+                    }
+                };
+
+                actions.appendChild(epBtn);
+                actions.appendChild(editBtn);
+                actions.appendChild(delBtn);
+                row.appendChild(title);
+                row.appendChild(actions);
+                movieListEl.appendChild(row);
+            });
+        } catch (err) {
+            movieListEl.textContent = "Lỗi tải danh sách: " + err.message;
+        }
+    }
+
+    // ===== TẬP PHIM: MỞ/ĐÓNG =====
+    function openEpisodeManager(movie) {
+        currentMovieId = movie.id;
+        episodeSection.style.display = "block";
+        episodeSectionTitle.textContent = `Quản lý tập phim — ${movie.title} (${movie.id})`;
+        resetEpisodeForm();
+        loadEpisodes();
+        episodeSection.scrollIntoView({ behavior: "smooth" });
+    }
+
+    function closeEpisodeManager() {
+        currentMovieId = null;
+        episodeSection.style.display = "none";
+        episodeListEl.innerHTML = "";
+        resetEpisodeForm();
+    }
+
+    episodeCloseBtn.addEventListener("click", closeEpisodeManager);
+
+    // ===== TẬP PHIM: FORM =====
+    function resetEpisodeForm() {
+        episodeForm.reset();
+        episodeOldId.value = "";
+        episodeCancelBtn.style.display = "none";
+        document.getElementById("episode-order").value = 0;
+    }
+
+    function fillEpisodeForm(ep) {
+        document.getElementById("episode-name").value = ep.episode_name ?? "";
+        document.getElementById("episode-url").value = ep.video_url ?? "";
+        document.getElementById("episode-order").value = ep.sort_order ?? 0;
+        episodeOldId.value = ep.id;
+        episodeCancelBtn.style.display = "inline-block";
+    }
+
+    episodeCancelBtn.addEventListener("click", resetEpisodeForm);
+
+    episodeForm.addEventListener("submit", async function (e) {
+        e.preventDefault();
+        if (!currentMovieId) return;
+
+        const body = {
+            episode_name: document.getElementById("episode-name").value.trim(),
+            video_url: document.getElementById("episode-url").value.trim(),
+            sort_order: parseInt(document.getElementById("episode-order").value, 10) || 0
+        };
+        const oldId = episodeOldId.value;
+
+        try {
+            let res;
+            if (oldId) {
+                res = await fetch("/api/episodes/" + encodeURIComponent(oldId), {
+                    method: "PUT",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(body)
+                });
+            } else {
+                res = await fetch("/api/movies/" + encodeURIComponent(currentMovieId) + "/episodes", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(body)
+                });
+            }
+            const result = await res.json();
+            if (!res.ok) throw new Error(result.error || "Lỗi không xác định");
+            alert(oldId ? "Đã cập nhật tập" : "Đã thêm tập");
+            resetEpisodeForm();
+            loadEpisodes();
+        } catch (err) {
+            alert("Lỗi: " + err.message);
+        }
+    });
+
+    // ===== TẬP PHIM: DANH SÁCH =====
+    async function loadEpisodes() {
+        if (!currentMovieId) return;
+        episodeListEl.textContent = "Đang tải...";
+        try {
+            const res = await fetch("/api/movies/" + encodeURIComponent(currentMovieId) + "/episodes");
+            const data = await res.json();
+            const episodes = data.episodes || [];
+            episodeListEl.innerHTML = "";
+
+            if (!episodes.length) {
+                episodeListEl.textContent = "Phim chưa có tập nào.";
+                return;
+            }
+
+            episodes.forEach(ep => {
+                const row = document.createElement("div");
+                row.className = "admin-movie-row";
+
+                const info = document.createElement("span");
+                info.textContent = `#${ep.sort_order} — ${ep.episode_name} (ID: ${ep.id})`;
+
+                const actions = document.createElement("div");
+                actions.className = "admin-actions";
+
+                const editBtn = document.createElement("button");
+                editBtn.textContent = "✏️ Sửa";
+                editBtn.className = "btn-secondary";
+                editBtn.onclick = () => fillEpisodeForm(ep);
+
+                const delBtn = document.createElement("button");
+                delBtn.textContent = "🗑️ Xóa";
+                delBtn.className = "btn-danger";
+                delBtn.onclick = async () => {
+                    if (!confirm(`Xóa tập "${ep.episode_name}"?`)) return;
+                    try {
+                        const res = await fetch("/api/episodes/" + encodeURIComponent(ep.id), { method: "DELETE" });
+                        const result = await res.json();
+                        if (!res.ok) throw new Error(result.error);
+                        alert("Đã xóa tập");
+                        loadEpisodes();
+                    } catch (err) {
+                        alert("Lỗi: " + err.message);
+                    }
+                };
+
+                actions.appendChild(editBtn);
+                actions.appendChild(delBtn);
+                row.appendChild(info);
+                row.appendChild(actions);
+                episodeListEl.appendChild(row);
+            });
+        } catch (err) {
+            episodeListEl.textContent = "Lỗi tải danh sách tập: " + err.message;
+        }
+    }
+
+    // ===== KHỞI ĐỘNG =====
+    loadMovies();
+})();
+</script>
+</body>
+</html>
