@@ -372,5 +372,16 @@
     loadMovies();
 })();
 </script>
+<script>
+document.querySelectorAll('.auto-grow').forEach(t => {
+  const grow = () => {
+    t.style.height = 'auto';
+    t.style.height = t.scrollHeight + 'px';
+  };
+  t.addEventListener('input', grow);
+  t.addEventListener('paste', () => setTimeout(grow, 0));
+  grow();
+});
+</script>
 </body>
 </html>
