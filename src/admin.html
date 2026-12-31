@@ -113,7 +113,7 @@
     const movieFields = ["id", "title", "cover", "badge", "description", "year", "genre", "country", "director", "actors"];
 
     let currentMovieId = null; // phim đang quản lý tập
-
+    let nextEpisodeOrder = 0;
     // ===== TIỆN ÍCH =====
     function getMovieFormData() {
         const data = {};
@@ -262,9 +262,8 @@
         episodeForm.reset();
         episodeOldId.value = "";
         episodeCancelBtn.style.display = "none";
-        document.getElementById("episode-order").value = 0;
+        document.getElementById("episode-order").value = nextEpisodeOrder;
     }
-
     function fillEpisodeForm(ep) {
         document.getElementById("episode-name").value = ep.episode_name ?? "";
         document.getElementById("episode-url").value = ep.video_url ?? "";
@@ -319,6 +318,16 @@
             const res = await fetch("/api/movies/" + encodeURIComponent(currentMovieId) + "/episodes");
             const data = await res.json();
             const episodes = data.episodes || [];
+
+            // Tính số thứ tự tiếp theo = lớn nhất + 1
+            nextEpisodeOrder = episodes.length
+                ? Math.max(...episodes.map(ep => Number(ep.sort_order) || 0)) + 1
+                : 1;
+
+            // Chỉ cập nhật ô "Thứ tự" khi đang thêm mới (không đang sửa tập nào)
+            if (!episodeOldId.value) {
+                document.getElementById("episode-order").value = nextEpisodeOrder;
+            }
             episodeListEl.innerHTML = "";
 
             if (!episodes.length) {
