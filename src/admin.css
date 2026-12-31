@@ -590,7 +590,152 @@ input[type="checkbox"], input[type="radio"] {
 .admin-section { margin-bottom: 30px; background: #f9f9f9; padding: 16px; border-radius: 8px; }
 .form-row { margin-bottom: 12px; display: flex; flex-direction: column; }
 .form-row label { font-weight: 600; margin-bottom: 4px; }
-.form-row input, .form-row textarea { padding: 8px; border: 1px solid #ccc; border-radius: 4px; }
+/* ===== Ô nhập liệu — to, rộng, tự co giãn theo ký tự ===== */
+
+/* Chặn iOS tự zoom khi focus (cần font-size >= 16px) */
+.form-row input,
+.form-row textarea,
+.form-row select {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 48px;                 /* vùng chạm đủ lớn cho ngón tay */
+    padding: 12px 14px;
+    font-family: inherit;
+    font-size: 16px;
+    line-height: 1.4;
+    color: #222;
+    background: #fff;
+    border: 1px solid #ccc;
+    border-radius: 8px;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    -webkit-appearance: none;
+    appearance: none;
+}
+
+/* Input: độ rộng theo đúng số ký tự đang nhập (Chrome/Edge/Safari mới) */
+.form-row input[type="text"],
+.form-row input[type="url"],
+.form-row input[type="search"] {
+    field-sizing: content;
+    min-width: 100%;                  /* không nhỏ hơn cột */
+    max-width: 100%;                  /* không tràn khung */
+}
+
+/* Textarea: tự cao lên theo nội dung */
+.form-row textarea {
+    field-sizing: content;
+    min-height: 120px;
+    resize: vertical;
+}
+
+/* Trạng thái focus rõ ràng */
+.form-row input:focus,
+.form-row textarea:focus,
+.form-row select:focus {
+    border-color: #007bff;
+    box-shadow: 0 0 0 3px rgba(0, 123, 255, 0.2);
+}
+
+/* Label và khoảng cách */
+.form-row {
+    margin-bottom: 18px;
+}
+.form-row label {
+    font-size: 15px;
+    font-weight: 600;
+    margin-bottom: 6px;
+}
+
+/* Form container rộng hơn trên PC */
+.admin-container {
+    max-width: 960px;
+    padding: 16px;
+    box-sizing: border-box;
+}
+.admin-section {
+    padding: 20px;
+}
+
+/* Nút bấm to hơn, dễ chạm */
+.btn-primary,
+.btn-secondary,
+.btn-danger {
+    min-height: 44px;
+    font-size: 15px;
+}
+.btn-primary {
+    width: 100%;
+    padding: 12px 16px;
+}
+.btn-secondary,
+.btn-danger {
+    margin-left: 0;
+    margin-top: 6px;
+}
+
+/* Hàng danh sách: xếp dọc trên mobile */
+.admin-movie-row {
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 12px 8px;
+}
+.admin-actions {
+    flex-wrap: wrap;
+}
+
+/* ----- PC: từ 768px, các ô đặt cạnh nhau ----- */
+@media (min-width: 768px) {
+    .form-row {
+        flex-direction: column;
+    }
+    .admin-section {
+        padding: 24px;
+    }
+    .btn-primary {
+        width: auto;
+        min-width: 160px;
+    }
+    .admin-movie-row {
+        flex-wrap: nowrap;
+    }
+}
+
+/* ----- Mobile nhỏ ----- */
+@media (max-width: 480px) {
+    .admin-container {
+        padding: 10px;
+    }
+    .admin-section {
+        padding: 14px;
+        border-radius: 6px;
+    }
+    .form-row input,
+    .form-row textarea,
+    .form-row select {
+        padding: 14px 12px;
+    }
+}
+
+/* ----- Dark mode ----- */
+@media (prefers-color-scheme: dark) {
+    .admin-section {
+        background: #1e1e1e;
+    }
+    .form-row label {
+        color: #eee;
+    }
+    .form-row input,
+    .form-row textarea,
+    .form-row select {
+        background: #2a2a2a;
+        color: #f0f0f0;
+        border-color: #555;
+    }
+    .admin-movie-row {
+        border-bottom-color: #333;
+    }
+}
 .btn-primary { background: #007bff; color: white; border: none; padding: 10px 16px; border-radius: 4px; cursor: pointer; }
 .btn-secondary { background: #6c757d; color: white; border: none; padding: 6px 12px; border-radius: 4px; cursor: pointer; margin-left: 6px; }
 .btn-danger { background: #dc3545; color: white; border: none; padding: 6px 12px; border-radius: 4px; cursor: pointer; margin-left: 6px; }
