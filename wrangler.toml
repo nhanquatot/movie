@@ -22,6 +22,7 @@ persist = true
 [observability.issue_detection]
 enabled = true
 # Cho phép import .html / .css dưới dạng string trong Worker
-rules = [
-  { type = "Text", globs = ["**/*.html", "**/*.css"], fallthrough = true }
-]
+[[rules]]
+type = "Text"
+globs = ["**/*.css"]
+fallthrough = true
